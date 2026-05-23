@@ -1,12 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { SERVICES } from '../data/services'
+
+const ICONS: Record<string, string> = {
+  'asfaltirovanie': '🛣️',
+  'yamochnyj-remont': '🔧',
+  'trotuarnaya-plitka': '🏗️',
+  'zemlyanye-raboty': '⛏️',
+  'vyvoz-musora': '🚛',
+  'arenda-spetstekhniki': '🚜',
+}
 
 export default function ServicesSection() {
   const ref = useRef<HTMLDivElement>(null)
-
   useEffect(() => {
     const obs = new IntersectionObserver(
       entries => entries.forEach(e => e.isIntersecting && e.target.classList.add('visible')),
@@ -17,48 +25,71 @@ export default function ServicesSection() {
   }, [])
 
   return (
-    <section className="py-24 bg-[#0D0D0D]" ref={ref}>
+    <section className="py-28" style={{ background: '#0A0A0A' }} ref={ref}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16 reveal">
-          <p className="text-amber-400 text-sm font-oswald uppercase tracking-[0.3em] mb-3">Что мы делаем</p>
-          <h2 className="font-oswald text-4xl md:text-5xl font-bold text-white uppercase tracking-tight">
-            Полный комплекс работ
-          </h2>
-          <p className="text-[#888] mt-4 max-w-xl mx-auto font-dm">
-            От ямочного ремонта до строительства дорог. Своя техника и команда профессионалов.
+
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-16 reveal">
+          <div>
+            <span className="section-label mb-4 block">Что мы делаем</span>
+            <h2 className="font-oswald font-bold text-white uppercase"
+              style={{ fontSize: 'clamp(32px, 5vw, 52px)', lineHeight: 1, letterSpacing: '-0.01em' }}>
+              Полный комплекс<br />
+              <span className="gradient-text">строительных работ</span>
+            </h2>
+          </div>
+          <p className="font-dm max-w-xs leading-relaxed" style={{ fontSize: 14, color: '#555' }}>
+            От замера до сдачи объекта — своя техника, штатная бригада, без субподряда
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {SERVICES.map((s, i) => (
+        {/* Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {SERVICES.slice(0, 6).map((s, i) => (
             <motion.div key={s.slug}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: i * 0.07, duration: 0.5 }}
-              whileHover={{ y: -6 }}
-              className="group relative">
+              transition={{ delay: i * 0.06, duration: 0.55, ease: [0.16,1,0.3,1] }}>
               <Link to={`/uslugi/${s.slug}`}
-                className="flex flex-col h-full p-6 rounded-xl glass transition-all duration-300 group-hover:border-amber-400/30"
-                style={{ borderBottom: '2px solid transparent' }}>
-                <div className="text-3xl mb-4">{s.icon}</div>
-                <h3 className="font-oswald text-lg font-semibold text-white uppercase tracking-wide mb-2 group-hover:text-amber-400 transition-colors">
+                className="group flex flex-col h-full p-6 rounded-xl card relative overflow-hidden"
+                style={{ minHeight: 200 }}>
+
+                {/* Number */}
+                <div className="font-bebas absolute top-5 right-6 text-5xl leading-none pointer-events-none select-none"
+                  style={{ color: 'rgba(240,165,0,0.05)', transition: 'color 0.3s' }}>
+                  0{i + 1}
+                </div>
+
+                {/* Icon */}
+                <div className="text-3xl mb-5 group-hover:scale-110 transition-transform duration-300 w-fit">{s.icon}</div>
+
+                <h3 className="font-oswald text-base font-semibold text-white uppercase tracking-wide mb-2 group-hover:text-amber-400 transition-colors duration-200">
                   {s.title}
                 </h3>
-                <p className="text-[#888] text-sm font-dm flex-1 mb-4">{s.shortDesc}</p>
+                <p className="font-dm text-sm flex-1 mb-5 leading-relaxed" style={{ color: '#555' }}>{s.shortDesc}</p>
+
                 <div className="flex items-center justify-between">
-                  <span className="text-amber-400 font-bebas text-lg tracking-wide">{s.price}</span>
-                  <ArrowRight size={16} className="text-[#555] group-hover:text-amber-400 group-hover:translate-x-1 transition-all" />
+                  <span className="font-bebas gradient-text-cool" style={{ fontSize: 17, letterSpacing: '0.03em' }}>{s.price}</span>
+                  <div className="w-8 h-8 rounded-lg glass flex items-center justify-center transition-all duration-200 group-hover:bg-amber-400/10 group-hover:border-amber-400/25">
+                    <ArrowUpRight size={14} className="transition-all duration-200 group-hover:text-amber-400" style={{ color: '#444' }} />
+                  </div>
                 </div>
-                <div className="absolute bottom-0 left-6 right-6 h-0.5 bg-amber-400 scale-x-0 group-hover:scale-x-100 transition-transform origin-left rounded-full" />
+
+                {/* Bottom accent line */}
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 scale-x-0 group-hover:scale-x-100 transition-transform duration-350 origin-left rounded-full"
+                  style={{ background: 'linear-gradient(90deg, #F0A500, #FF5722)' }} />
               </Link>
             </motion.div>
           ))}
         </div>
 
         <div className="text-center mt-10 reveal">
-          <Link to="/uslugi" className="btn-outline px-8 py-3 rounded inline-flex items-center gap-2 text-sm">
-            Все услуги <ArrowRight size={16} />
+          <Link to="/uslugi"
+            className="btn-outline rounded-xl inline-flex items-center gap-2 font-inter text-sm"
+            style={{ padding: '13px 28px' }}>
+            Все услуги
+            <ArrowUpRight size={15} />
           </Link>
         </div>
       </div>

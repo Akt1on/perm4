@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Zap, SlidersHorizontal, Loader } from 'lucide-react'
+import { SlidersHorizontal, Zap, ArrowRight } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 
-const COLORS = ['#F5A623', '#FF6B35', '#888888', '#444444']
+const COLORS = ['#F0A500', '#FF5722', '#555555']
 
 function SliderCalc() {
-  const [area, setArea] = useState(200)
+  const [area, setArea] = useState(300)
   const [type, setType] = useState('asphalt')
   const [base, setBase] = useState('new')
   const [urgent, setUrgent] = useState(false)
@@ -18,202 +18,138 @@ function SliderCalc() {
   const work = Math.round(area * prices[type] * 0.4 * baseCoef * urgentCoef)
   const tech = Math.round(area * prices[type] * 0.15 * baseCoef * urgentCoef)
   const total = mat + work + tech
-
-  const data = [
-    { name: 'Материалы', value: mat },
-    { name: 'Работа', value: work },
-    { name: 'Техника', value: tech },
-  ]
-
+  const data = [{ name: 'Материалы', value: mat }, { name: 'Работа', value: work }, { name: 'Техника', value: tech }]
   const fmt = (n: number) => n.toLocaleString('ru-RU') + ' ₽'
 
+  const TYPE_OPTS = [['asphalt', 'Асфальт'], ['tile', 'Плитка'], ['gravel', 'Щебень']] as const
+  const BASE_OPTS = [['new', 'Новое основание'], ['demolish', 'Со сносом старого']] as const
+
   return (
-    <div className="grid md:grid-cols-2 gap-8 items-center">
-      <div className="space-y-6">
+    <div className="grid md:grid-cols-2 gap-8 lg:gap-12 items-center">
+      {/* Controls */}
+      <div className="space-y-7">
         <div>
-          <label className="block text-[#888] text-sm mb-3 font-dm">Тип покрытия</label>
+          <label className="font-inter text-xs uppercase tracking-widest mb-3 block" style={{ color: '#555' }}>Тип покрытия</label>
           <div className="flex gap-2">
-            {[['asphalt', 'Асфальт'], ['tile', 'Плитка'], ['gravel', 'Щебень']].map(([v, l]) => (
+            {TYPE_OPTS.map(([v, l]) => (
               <button key={v} onClick={() => setType(v)}
-                className={`flex-1 py-2 rounded text-sm font-oswald uppercase tracking-wide transition-all ${
-                  type === v ? 'bg-amber-400 text-black' : 'bg-[#1A1A1A] text-[#888] hover:text-white border border-[rgba(255,255,255,0.08)]'
-                }`}>{l}</button>
+                className="flex-1 py-2.5 rounded-xl text-xs font-inter font-medium transition-all duration-200"
+                style={{
+                  background: type === v ? '#F0A500' : '#141414',
+                  color: type === v ? '#000' : '#666',
+                  border: type === v ? 'none' : '1px solid rgba(255,255,255,0.06)',
+                  fontWeight: type === v ? 600 : 400
+                }}>{l}</button>
             ))}
           </div>
         </div>
 
         <div>
-          <label className="block text-[#888] text-sm mb-3 font-dm">Площадь: <span className="text-amber-400 font-semibold">{area} м²</span></label>
+          <label className="font-inter text-xs uppercase tracking-widest mb-3 flex items-center justify-between" style={{ color: '#555' }}>
+            <span>Площадь</span>
+            <span className="font-bebas gradient-text" style={{ fontSize: 22, letterSpacing: '0.03em' }}>{area.toLocaleString('ru-RU')} м²</span>
+          </label>
           <input type="range" min={20} max={5000} value={area} onChange={e => setArea(+e.target.value)}
-            className="w-full accent-amber-400" />
-          <div className="flex justify-between text-xs text-[#555] mt-1 font-dm"><span>20 м²</span><span>5000 м²</span></div>
+            style={{ background: `linear-gradient(to right, #F0A500 ${(area - 20) / 4980 * 100}%, rgba(255,255,255,0.08) ${(area - 20) / 4980 * 100}%)` }} />
+          <div className="flex justify-between font-inter text-xs mt-1.5" style={{ color: '#333' }}>
+            <span>20 м²</span><span>5 000 м²</span>
+          </div>
         </div>
 
         <div>
-          <label className="block text-[#888] text-sm mb-3 font-dm">Основание</label>
-          <div className="flex gap-2">
-            {[['new', 'Новое'], ['demolish', 'Со сносом старого']].map(([v, l]) => (
+          <label className="font-inter text-xs uppercase tracking-widest mb-3 block" style={{ color: '#555' }}>Состояние основания</label>
+          <div className="grid grid-cols-2 gap-2">
+            {BASE_OPTS.map(([v, l]) => (
               <button key={v} onClick={() => setBase(v)}
-                className={`flex-1 py-2 rounded text-sm transition-all font-dm ${
-                  base === v ? 'bg-amber-400 text-black font-medium' : 'bg-[#1A1A1A] text-[#888] border border-[rgba(255,255,255,0.08)]'
-                }`}>{l}</button>
+                className="py-2.5 rounded-xl text-xs font-inter transition-all duration-200"
+                style={{
+                  background: base === v ? 'rgba(240,165,0,0.1)' : '#141414',
+                  color: base === v ? '#F0A500' : '#666',
+                  border: base === v ? '1px solid rgba(240,165,0,0.2)' : '1px solid rgba(255,255,255,0.06)'
+                }}>{l}</button>
             ))}
           </div>
         </div>
 
-        <label className="flex items-center gap-3 cursor-pointer">
-          <div className={`w-11 h-6 rounded-full transition-colors relative ${urgent ? 'bg-amber-400' : 'bg-[#333]'}`}
-            onClick={() => setUrgent(!urgent)}>
-            <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${urgent ? 'translate-x-5' : 'translate-x-0.5'}`} />
+        <div className="flex items-center justify-between p-4 rounded-xl" style={{ background: '#141414', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div>
+            <div className="font-inter text-sm font-medium text-white">Срочное выполнение</div>
+            <div className="font-inter text-xs mt-0.5" style={{ color: '#555' }}>+20% к стоимости</div>
           </div>
-          <span className="text-[#888] text-sm font-dm">Срочный заказ <span className="text-amber-400">(+20%)</span></span>
-        </label>
-      </div>
-
-      <div className="text-center">
-        <ResponsiveContainer width="100%" height={200}>
-          <PieChart>
-            <Pie data={data} cx="50%" cy="50%" innerRadius={60} outerRadius={90} dataKey="value" paddingAngle={3}>
-              {data.map((_, i) => <Cell key={i} fill={COLORS[i]} />)}
-            </Pie>
-            <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: '#1A1A1A', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff' }} />
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="space-y-2 mt-2">
-          {data.map((d, i) => (
-            <div key={i} className="flex justify-between text-sm">
-              <span className="flex items-center gap-2 text-[#888] font-dm">
-                <span className="w-3 h-3 rounded-full" style={{ background: COLORS[i] }} />
-                {d.name}
-              </span>
-              <span className="text-white font-dm">{fmt(d.value)}</span>
-            </div>
-          ))}
-          <div className="flex justify-between pt-3 border-t border-[rgba(255,255,255,0.1)] font-semibold">
-            <span className="font-oswald text-white uppercase tracking-wide">ИТОГО</span>
-            <span className="text-amber-400 font-bebas text-xl">{fmt(total)}</span>
-          </div>
+          <button onClick={() => setUrgent(!urgent)}
+            className="relative w-11 h-6 rounded-full transition-colors duration-200"
+            style={{ background: urgent ? '#F0A500' : '#2A2A2A' }}>
+            <div className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all duration-200"
+              style={{ left: urgent ? '22px' : '2px' }} />
+          </button>
         </div>
       </div>
-    </div>
-  )
-}
 
-function AiCalc() {
-  const [prompt, setPrompt] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState('')
+      {/* Result */}
+      <div>
+        <div className="p-6 rounded-2xl" style={{ background: '#0E0E0E', border: '1px solid rgba(240,165,0,0.1)' }}>
+          <div className="text-center mb-6">
+            <div className="font-inter text-xs uppercase tracking-widest mb-2" style={{ color: '#555' }}>Примерная стоимость</div>
+            <div className="font-bebas gradient-text" style={{ fontSize: 52 }}>{fmt(total)}</div>
+            <div className="font-inter text-xs mt-1" style={{ color: '#444' }}>Окончательная цена после замера</div>
+          </div>
 
-  const calculate = async () => {
-    if (!prompt.trim()) return
-    setLoading(true)
-    setResult('')
+          <div className="h-36 mb-5">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={data} cx="50%" cy="50%" innerRadius={40} outerRadius={64} paddingAngle={3} dataKey="value" stroke="none">
+                  {data.map((_, index) => <Cell key={index} fill={COLORS[index]} />)}
+                </Pie>
+                <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: '#0E0E0E', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontFamily: 'Inter', fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
 
-    const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY
-    if (!apiKey) {
-      setResult('API ключ не настроен. Позвоните нам: +7 (999) 126-30-70 — рассчитаем бесплатно!')
-      setLoading(false)
-      return
-    }
+          <div className="space-y-2 mb-5">
+            {data.map((d, i) => (
+              <div key={i} className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: COLORS[i] }} />
+                  <span className="font-inter text-xs" style={{ color: '#666' }}>{d.name}</span>
+                </div>
+                <span className="font-inter text-xs font-medium" style={{ color: '#B0B0B0' }}>{fmt(d.value)}</span>
+              </div>
+            ))}
+          </div>
 
-    try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01'
-        },
-        body: JSON.stringify({
-          model: 'claude-haiku-4-5-20251001',
-          max_tokens: 400,
-          messages: [{
-            role: 'user',
-            content: `Ты калькулятор стоимости асфальтирования для компании "Пермь Асфальт 59" в Перми.
-Базовые цены: асфальт от 300 руб/м², тротуарная плитка от 450 руб/м², ямочный ремонт от 450 руб/м², земляные работы от 120 руб/м².
-Клиент пишет: "${prompt}"
-Рассчитай ориентировочную стоимость. Выведи кратко: тип работ, площадь, цена за м², итоговая сумма. Формат: 3-4 строки, без лишних слов.`
-          }]
-        })
-      })
-      const data = await res.json()
-      setResult(data.content?.[0]?.text || 'Не удалось рассчитать. Позвоните: +7 (999) 126-30-70')
-    } catch {
-      setResult('Ошибка. Позвоните нам: +7 (999) 126-30-70')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex gap-2 items-center mb-2">
-        <Zap size={16} className="text-amber-400" />
-        <span className="text-[#888] text-sm font-dm">Опишите задачу свободным текстом — AI рассчитает смету</span>
+          <a href="/kontakty#zayavka"
+            className="btn-primary w-full rounded-xl font-inter text-sm flex items-center justify-center gap-2"
+            style={{ padding: '13px 20px' }}>
+            Уточнить цену
+            <ArrowRight size={14} />
+          </a>
+        </div>
       </div>
-      <textarea value={prompt} onChange={e => setPrompt(e.target.value)}
-        placeholder='Например: "Нужно заасфальтировать парковку 30x20 метров со сносом старого покрытия в Перми"'
-        rows={4}
-        className="w-full bg-[#111] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-3 text-white placeholder-[#444] focus:outline-none focus:border-amber-400 transition-colors text-sm font-dm resize-none" />
-      <button onClick={calculate} disabled={loading || !prompt.trim()}
-        className="btn-amber px-6 py-3 rounded text-sm flex items-center gap-2 disabled:opacity-50">
-        {loading ? <><Loader size={16} className="animate-spin" />AI считает...</> : <><Zap size={16} />Рассчитать</>}
-      </button>
-      <AnimatePresence>
-        {result && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-            className="p-5 rounded-xl bg-[#111] border border-amber-400/30">
-            <p className="text-amber-400 text-xs font-oswald uppercase tracking-widest mb-3 flex items-center gap-2">
-              <Zap size={12} /> AI-расчёт
-            </p>
-            <p className="text-[#ccc] text-sm leading-relaxed font-dm whitespace-pre-line">{result}</p>
-            <p className="text-[#555] text-xs mt-3 font-dm">* Точная смета — после бесплатного выезда замерщика</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }
 
 export default function Calculator() {
-  const [mode, setMode] = useState<'slider' | 'ai'>('slider')
-
   return (
-    <section className="py-24 bg-[#0A0A0A]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <p className="text-amber-400 text-sm font-oswald uppercase tracking-[0.3em] mb-3">Быстро и точно</p>
-          <h2 className="font-oswald text-4xl md:text-5xl font-bold text-white uppercase tracking-tight">
-            Калькулятор стоимости
-          </h2>
-        </div>
+    <section className="py-28" style={{ background: '#0A0A0A' }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-        {/* Mode switch */}
-        <div className="flex justify-center mb-10">
-          <div className="flex gap-1 p-1 rounded-xl glass">
-            <button onClick={() => setMode('slider')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-oswald uppercase tracking-wide transition-all ${
-                mode === 'slider' ? 'bg-amber-400 text-black' : 'text-[#888] hover:text-white'
-              }`}>
-              <SlidersHorizontal size={16} />Ползунки
-            </button>
-            <button onClick={() => setMode('ai')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-oswald uppercase tracking-wide transition-all ${
-                mode === 'ai' ? 'bg-amber-400 text-black' : 'text-[#888] hover:text-white'
-              }`}>
-              <Zap size={16} />AI-режим
-            </button>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-14">
+          <div>
+            <span className="section-label mb-4 block">Онлайн-калькулятор</span>
+            <h2 className="font-oswald font-bold text-white uppercase"
+              style={{ fontSize: 'clamp(28px, 4vw, 46px)', lineHeight: 1 }}>
+              Рассчитайте стоимость<br />
+              <span className="gradient-text">за 30 секунд</span>
+            </h2>
+          </div>
+          <div className="flex items-center gap-2 px-4 py-2 rounded-xl glass-gold self-start sm:self-auto">
+            <Zap size={14} style={{ color: '#F0A500' }} />
+            <span className="font-inter text-xs" style={{ color: '#888' }}>Расчёт ориентировочный. Точная цена — после замера</span>
           </div>
         </div>
 
-        <motion.div key={mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-          className="p-8 rounded-2xl glass">
-          {mode === 'slider' ? <SliderCalc /> : <AiCalc />}
-        </motion.div>
-
-        <p className="text-center text-[#555] text-sm mt-6 font-dm">
-          Точная стоимость — после бесплатного выезда замерщика. Звоните: <a href="tel:+79991263070" className="text-amber-400 hover:underline">+7 (999) 126-30-70</a>
-        </p>
+        <SliderCalc />
       </div>
     </section>
   )

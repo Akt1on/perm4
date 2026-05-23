@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { CheckCircle, Loader } from 'lucide-react'
+import { CheckCircle, Loader, Send, User, Phone as PhoneIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { sendTelegramNotification } from '../lib/telegram'
 import toast from 'react-hot-toast'
@@ -40,33 +40,15 @@ export default function LeadForm({ defaultService = '', compact = false, source 
   const handleSubmit = async () => {
     if (!validate()) return
     setLoading(true)
-
-    const leadData = {
-      name: form.name.trim(),
-      phone: form.phone,
-      service: form.service,
-      details: form.details.trim(),
-      source: source || window.location.pathname,
-    }
-
+    const leadData = { name: form.name.trim(), phone: form.phone, service: form.service, details: form.details.trim(), source: source || window.location.pathname }
     try {
-      // Fire both in parallel for speed
-      const [telegramSent] = await Promise.allSettled([
+      await Promise.allSettled([
         sendTelegramNotification(leadData),
-        supabase
-          ? supabase.from('leads').insert([{ ...leadData, status: 'new' }])
-          : Promise.resolve(null),
+        supabase ? supabase.from('leads').insert([{ ...leadData, status: 'new' }]) : Promise.resolve(null),
       ])
-
-      if (telegramSent.status === 'rejected' || (telegramSent.status === 'fulfilled' && !telegramSent.value)) {
-        // Telegram failed but still show success — lead may be in Supabase
-        console.warn('Telegram notification failed')
-      }
-
       setSuccess(true)
-    } catch (err) {
-      console.error('Lead submit error:', err)
-      toast.error('Ошибка отправки. Позвоните нам: +7 (999) 126-30-70')
+    } catch {
+      toast.error('Ошибка. Позвоните: +7 (999) 126-30-70')
     } finally {
       setLoading(false)
     }
@@ -74,82 +56,74 @@ export default function LeadForm({ defaultService = '', compact = false, source 
 
   if (success) {
     return (
-      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-        className="text-center py-8">
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}>
-          <CheckCircle size={64} className="text-amber-400 mx-auto mb-4" />
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+        className="text-center py-10 px-4">
+        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.15, type: 'spring', stiffness: 180 }}>
+          <div className="w-16 h-16 rounded-full mx-auto mb-5 flex items-center justify-center"
+            style={{ background: 'rgba(240,165,0,0.1)', border: '1px solid rgba(240,165,0,0.2)' }}>
+            <CheckCircle size={32} style={{ color: '#F0A500' }} />
+          </div>
         </motion.div>
-        <h3 className="font-oswald text-2xl font-bold text-white mb-2 uppercase tracking-wider">Заявка принята!</h3>
-        <p className="text-[#ccc] font-dm">Перезвоним в течение <span className="text-amber-400 font-semibold">15 минут</span></p>
-        <p className="text-[#555] text-xs mt-3 font-dm">Или позвоните сами: <a href="tel:+79991263070" className="text-amber-400 hover:underline">+7 (999) 126-30-70</a></p>
+        <h3 className="font-oswald text-xl font-semibold text-white uppercase tracking-wide mb-2">Заявка принята!</h3>
+        <p className="font-dm text-sm" style={{ color: '#666' }}>Перезвоним в течение 15 минут в рабочее время</p>
       </motion.div>
     )
   }
 
-  const inputClass = "w-full bg-[#111] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-3 text-white placeholder-[#555] focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/20 transition-all text-sm font-dm"
-
   return (
-    <div className="space-y-4">
-      <div>
-        <input
-          value={form.name}
-          onChange={e => setForm({ ...form, name: e.target.value })}
-          onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-          placeholder="Ваше имя"
-          autoComplete="name"
-          className={inputClass + (errors.name ? ' border-red-500' : '')}
-        />
-        {errors.name && <p className="text-red-400 text-xs mt-1 font-dm">{errors.name}</p>}
+    <div className={compact ? '' : ''}>
+      <div className="space-y-3">
+        {/* Name */}
+        <div className="relative">
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
+            <User size={15} style={{ color: '#444' }} />
+          </div>
+          <input
+            type="text"
+            placeholder="Ваше имя"
+            value={form.name}
+            onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+            className={`input-field pl-11 ${errors.name ? 'error' : ''}`} />
+          {errors.name && <p className="font-inter text-xs text-red-500 mt-1 pl-1">{errors.name}</p>}
+        </div>
+
+        {/* Phone */}
+        <div className="relative">
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
+            <PhoneIcon size={15} style={{ color: '#444' }} />
+          </div>
+          <input
+            type="tel"
+            placeholder="+7 (___) ___-__-__"
+            value={form.phone}
+            onChange={e => setForm(f => ({ ...f, phone: formatPhone(e.target.value) }))}
+            className={`input-field pl-11 ${errors.phone ? 'error' : ''}`} />
+          {errors.phone && <p className="font-inter text-xs text-red-500 mt-1 pl-1">{errors.phone}</p>}
+        </div>
+
+        {/* Service */}
+        {!compact && (
+          <select value={form.service} onChange={e => setForm(f => ({ ...f, service: e.target.value }))}>
+            <option value="">Услуга (необязательно)</option>
+            {SERVICES.map(s => <option key={s.slug} value={s.slug}>{s.title}</option>)}
+          </select>
+        )}
+
+        {/* Submit */}
+        <button
+          onClick={handleSubmit}
+          disabled={loading}
+          className="btn-primary w-full rounded-xl font-inter gap-2"
+          style={{ padding: '15px 24px', fontSize: 14 }}>
+          {loading ? <Loader size={16} className="animate-spin" /> : <Send size={15} />}
+          {loading ? 'Отправка...' : 'Получить смету бесплатно'}
+        </button>
+
+        <p className="font-inter text-xs text-center" style={{ color: '#333' }}>
+          Нажимая кнопку, вы соглашаетесь с{' '}
+          <a href="/privacy" className="hover:text-amber-400 transition-colors" style={{ color: '#444' }}>политикой конфиденциальности</a>
+        </p>
       </div>
-
-      <div>
-        <input
-          value={form.phone}
-          onChange={e => setForm({ ...form, phone: formatPhone(e.target.value) })}
-          onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-          placeholder="+7 (___) ___-__-__"
-          type="tel"
-          autoComplete="tel"
-          inputMode="tel"
-          className={inputClass + (errors.phone ? ' border-red-500' : '')}
-        />
-        {errors.phone && <p className="text-red-400 text-xs mt-1 font-dm">{errors.phone}</p>}
-      </div>
-
-      <select
-        value={form.service}
-        onChange={e => setForm({ ...form, service: e.target.value })}
-        className={inputClass + ' appearance-none cursor-pointer'}
-      >
-        <option value="">— Выберите услугу —</option>
-        {SERVICES.map(s => <option key={s.slug} value={s.title}>{s.title}</option>)}
-      </select>
-
-      {!compact && (
-        <textarea
-          value={form.details}
-          onChange={e => setForm({ ...form, details: e.target.value })}
-          placeholder="Площадь, адрес объекта или описание задачи"
-          rows={3}
-          className={inputClass + ' resize-none'}
-        />
-      )}
-
-      <button
-        onClick={handleSubmit}
-        disabled={loading}
-        className="btn-amber w-full py-3.5 rounded-lg text-sm flex items-center justify-center gap-2 disabled:opacity-60 font-oswald uppercase tracking-wide"
-      >
-        {loading
-          ? <><Loader size={18} className="animate-spin" /> Отправляем...</>
-          : 'Получить расчёт бесплатно'
-        }
-      </button>
-
-      <p className="text-[#444] text-xs text-center font-dm">
-        Нажимая кнопку, вы соглашаетесь с{' '}
-        <span className="text-[#666]">обработкой персональных данных</span>
-      </p>
     </div>
   )
 }
